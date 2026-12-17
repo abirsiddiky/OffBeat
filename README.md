@@ -38,6 +38,7 @@
   - [Prerequisites](#prerequisites)
   - [Installation & Build](#installation--build)
 - [🔐 Permissions & Android Lifecycle](#-permissions--android-lifecycle)
+- [🩺 Troubleshooting](#-troubleshooting)
 - [🤝 Contributing](#-contributing)
 - [📄 License](#-license)
 
@@ -243,8 +244,23 @@ OffBeat requests only the minimal permissions required to index your offline aud
 The app incorporates an automatic permission recovery bridge: if permissions are revoked, the app gracefully navigates to `PermissionScreen` and detects app-resume events via `WidgetsBindingObserver` to re-verify permissions seamlessly.
 
 > [!NOTE]
-> **Notification Notice for Older Android Versions:**  
-> Notification-related issues may occur on older Android versions (such as Android 10, 11, and 12). It is advised to use a wireless headset with those devices for seamless playback and media control.
+> **Notification Controls on Android ≤ 11:**  
+> OffBeat ships a locally vendored copy of `audio_service` (`third_party/audio_service`) with a targeted foreground-broadcast fix so notification controls remain responsive even on busy Android 10–11 devices. See [Troubleshooting](#-troubleshooting) for details.
+
+---
+
+## 🩺 Troubleshooting
+
+### Why `third_party/audio_service` Exists (Android ≤ 11 Notification Button Delay)
+
+On Android 11 and earlier (API ≤ 30), media notification action buttons (Pause, Play, Next, Previous) are dispatched via `PendingIntent.getBroadcast(...)` to `com.ryanheise.audioservice.MediaButtonReceiver` rather than directly through the Android 12+ `MediaSession` transport pipeline.
+
+Upstream `audio_service` (`0.18.19`) creates those broadcasts **without** `Intent.FLAG_RECEIVER_FOREGROUND`, placing `android.intent.action.MEDIA_BUTTON` in Android's serial **background** broadcast queue. On devices with heavy background receivers (e.g., Instagram, Threads, Facebook, Google Play Services taking ~9 s each), tapping a notification button could sit behind dozens of queued background broadcasts for 30 s to 15+ minutes.
+
+To fix this without upgrading unrelated dependencies, `audio_service` `0.18.19` is vendored in `third_party/audio_service` (referenced via `dependency_overrides` in `pubspec.yaml`, preserving its `LICENSE`) with a minimal patch in `third_party/audio_service/android/src/main/java/com/ryanheise/audioservice/AudioService.java` (`buildMediaButtonPendingIntent` and `buildDeletePendingIntent`):
+
+- Adds `intent.addFlags(Intent.FLAG_RECEIVER_FOREGROUND)` so `MEDIA_BUTTON` and notification-delete broadcasts route through the high-priority **foreground** broadcast queue (`flg=0x10000010`) with ~0 ms queue delay.
+- Uses `PendingIntent.FLAG_UPDATE_CURRENT` (combined with `PendingIntent.FLAG_IMMUTABLE` on API ≥ 23) so updated intent flags are always applied.
 
 ---
 
