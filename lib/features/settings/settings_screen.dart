@@ -193,7 +193,7 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'Production-quality Android local music player',
+                  'A minimal, local-first music player built with Flutter.',
                   style: TextStyle(fontSize: 12, color: AppColors.slate),
                 ),
               ],
