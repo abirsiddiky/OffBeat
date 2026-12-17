@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
+import android.provider.Settings
 import android.util.Log
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -48,9 +49,55 @@ class MainActivity : AudioServiceActivity() {
                 when (call.method) {
                     "scanRecent" -> handleScanRecent(call, result)
                     "deleteAudio" -> handleDeleteAudio(call, result)
+                    "openNotificationSettings" -> handleOpenNotificationSettings(call, result)
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    /**
+     * Opens the system Notification Channel settings page for OffBeat's playback
+     * notification channel, falling back to app notification settings.
+     */
+    private fun handleOpenNotificationSettings(call: MethodCall, result: MethodChannel.Result) {
+        val channelId = call.argument<String>("channelId") ?: "com.offbeat.offbeat.audio"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                val channelIntent = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
+                    putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                    putExtra(Settings.EXTRA_CHANNEL_ID, channelId)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                startActivity(channelIntent)
+                result.success(true)
+                return
+            } catch (e: Exception) {
+                Log.w(TAG, "ACTION_CHANNEL_NOTIFICATION_SETTINGS failed for $channelId; falling back", e)
+            }
+        }
+        try {
+            val appIntent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                putExtra("app_package", packageName)
+                putExtra("app_uid", applicationInfo.uid)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(appIntent)
+            result.success(true)
+        } catch (e: Exception) {
+            Log.w(TAG, "ACTION_APP_NOTIFICATION_SETTINGS failed; falling back to app details", e)
+            try {
+                val detailsIntent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.fromParts("package", packageName, null)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                startActivity(detailsIntent)
+                result.success(true)
+            } catch (e2: Exception) {
+                Log.e(TAG, "Failed to open notification settings", e2)
+                result.success(false)
+            }
+        }
     }
 
     /**

@@ -51,4 +51,21 @@ class NativeMediaService {
       return 'error';
     }
   }
+
+  /// Opens the Android system settings page for OffBeat's playback notification channel,
+  /// falling back to app-level notification settings if channel settings are unavailable.
+  static Future<bool> openNotificationChannelSettings({
+    String channelId = 'com.offbeat.offbeat.audio',
+  }) async {
+    try {
+      final result = await _channel.invokeMethod<bool>(
+        'openNotificationSettings',
+        {'channelId': channelId},
+      );
+      return result ?? false;
+    } catch (e) {
+      debugPrint('[NativeMediaService] openNotificationSettings error: $e');
+      return false;
+    }
+  }
 }

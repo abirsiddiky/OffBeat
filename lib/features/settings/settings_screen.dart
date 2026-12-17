@@ -5,6 +5,7 @@ import '../../core/constants.dart';
 import '../../core/crash_logger.dart';
 import '../../core/permission_service.dart';
 import '../../core/theme_provider.dart';
+import '../../data/native_media_service.dart';
 import '../../data/scanner/rescan_controller.dart';
 import '../../playback/equalizer_provider.dart';
 import '../equalizer/equalizer_screen.dart';
@@ -106,6 +107,24 @@ class SettingsScreen extends ConsumerWidget {
                           : 'Battery optimization setting opened or already requested',
                     ),
                   ),
+                );
+              }
+            },
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.notifications_outlined, color: AppColors.slate),
+            title: const Text('Notification settings', style: TextStyle(fontWeight: FontWeight.w600)),
+            subtitle: const Text(
+              'Allow this notification on the lock screen',
+              style: TextStyle(color: AppColors.slate, fontSize: 12.5),
+            ),
+            trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.slate),
+            onTap: () async {
+              final opened = await NativeMediaService.openNotificationChannelSettings();
+              if (!opened && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Could not open system notification settings')),
                 );
               }
             },
