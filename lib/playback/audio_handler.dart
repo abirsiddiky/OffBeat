@@ -22,6 +22,7 @@ class OffBeatAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandle
 
   int _loadGeneration = 0;
   Function(String songId)? onTrackChanged;
+  void Function(bool isDucked)? onDuckingChanged;
 
   OffBeatAudioHandler() {
     _initMediaKitAndSession();
@@ -56,7 +57,11 @@ class OffBeatAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandle
         if (event.begin) {
           switch (event.type) {
             case AudioInterruptionType.duck:
-              player.setVolume(40.0);
+              if (onDuckingChanged != null) {
+                onDuckingChanged!(true);
+              } else {
+                player.setVolume(40.0);
+              }
               break;
             case AudioInterruptionType.pause:
             case AudioInterruptionType.unknown:
@@ -66,7 +71,11 @@ class OffBeatAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandle
         } else {
           switch (event.type) {
             case AudioInterruptionType.duck:
-              player.setVolume(100.0);
+              if (onDuckingChanged != null) {
+                onDuckingChanged!(false);
+              } else {
+                player.setVolume(100.0);
+              }
               break;
             case AudioInterruptionType.pause:
               play();

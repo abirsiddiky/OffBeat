@@ -50,6 +50,11 @@ class MainActivity : AudioServiceActivity() {
                     "scanRecent" -> handleScanRecent(call, result)
                     "deleteAudio" -> handleDeleteAudio(call, result)
                     "openNotificationSettings" -> handleOpenNotificationSettings(call, result)
+                    "logEqDiag" -> {
+                        val msg = call.argument<String>("message") ?: ""
+                        Log.i("EQDIAG", msg)
+                        result.success(null)
+                    }
                     else -> result.notImplemented()
                 }
             }

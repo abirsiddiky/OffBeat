@@ -101,6 +101,7 @@ Future<void> main() async {
 
   // EqualizerEngine initialization & startup state application (idempotent, before first playback)
   final equalizerEngine = EqualizerEngine(player: audioHandler.player);
+  audioHandler.onDuckingChanged = equalizerEngine.setDucking;
   final savedEqStr = prefs.getString('eq_state_v1');
   EqState initialEqState = const EqState();
   if (savedEqStr != null && savedEqStr.isNotEmpty) {

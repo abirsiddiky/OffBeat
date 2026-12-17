@@ -89,23 +89,28 @@ class EqualizerNotifier extends Notifier<EqState> {
     return const EqState();
   }
 
+  Future<void> _saveNow() async {
+    _saveTimer?.cancel();
+    try {
+      final prefs = ref.read(sharedPreferencesProvider);
+      await prefs.setString(kEqStatePrefKey, jsonEncode(state.toJson()));
+      debugPrint('[EQ] Persisted eq_state_v1 to SharedPreferences');
+    } catch (e) {
+      debugPrint('[EQ] Error saving eq_state: $e');
+    }
+  }
+
   void _scheduleSave() {
     _saveTimer?.cancel();
-    _saveTimer = Timer(const Duration(milliseconds: 400), () async {
-      try {
-        final prefs = ref.read(sharedPreferencesProvider);
-        await prefs.setString(kEqStatePrefKey, jsonEncode(state.toJson()));
-        debugPrint('[EQ] Persisted eq_state_v1 to SharedPreferences');
-      } catch (e) {
-        debugPrint('[EQ] Error saving eq_state: $e');
-      }
+    _saveTimer = Timer(const Duration(milliseconds: 250), () {
+      _saveNow();
     });
   }
 
   void setEnabled(bool enabled) {
     if (state.enabled == enabled) return;
     state = state.copyWith(enabled: enabled);
-    _scheduleSave();
+    _saveNow();
     ref.read(equalizerEngineProvider).apply(state);
   }
 
@@ -114,7 +119,7 @@ class EqualizerNotifier extends Notifier<EqState> {
       bands: bands,
       presetId: presetId ?? 'custom',
     );
-    _scheduleSave();
+    _saveNow();
     ref.read(equalizerEngineProvider).apply(state);
   }
 
@@ -126,14 +131,14 @@ class EqualizerNotifier extends Notifier<EqState> {
       bands: newBands,
       presetId: 'custom',
     );
-    _scheduleSave();
+    _saveNow();
     ref.read(equalizerEngineProvider).apply(state);
   }
 
   void setAutoPreamp(bool auto) {
     if (state.autoPreamp == auto) return;
     state = state.copyWith(autoPreamp: auto);
-    _scheduleSave();
+    _saveNow();
     ref.read(equalizerEngineProvider).apply(state);
   }
 
@@ -147,7 +152,7 @@ class EqualizerNotifier extends Notifier<EqState> {
     final clamped = db.clamp(0.0, 12.0);
     if (state.loudnessDb == clamped) return;
     state = state.copyWith(loudnessDb: clamped);
-    _scheduleSave();
+    _saveNow();
     ref.read(equalizerEngineProvider).apply(state);
   }
 
@@ -156,7 +161,7 @@ class EqualizerNotifier extends Notifier<EqState> {
       bands: preset.bands,
       presetId: preset.id,
     );
-    _scheduleSave();
+    _saveNow();
     ref.read(equalizerEngineProvider).apply(state);
   }
 
@@ -168,7 +173,7 @@ class EqualizerNotifier extends Notifier<EqState> {
       preampDb: 0.0,
       loudnessDb: 0.0,
     );
-    _scheduleSave();
+    _saveNow();
     ref.read(equalizerEngineProvider).apply(state);
   }
 }

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants.dart';
 import '../../core/motion.dart';
+import '../../playback/eq_diagnostics.dart';
 import '../../playback/equalizer_engine.dart';
 import '../../playback/equalizer_provider.dart';
 import '../../playback/equalizer_state.dart';
@@ -138,6 +139,102 @@ class _EqualizerScreenState extends ConsumerState<EqualizerScreen> {
               ),
             ),
             actions: [
+              if (kDebugMode)
+                IconButton(
+                  tooltip: 'EQ self-test',
+                  icon: Icon(
+                    Icons.hearing_rounded,
+                    size: 22,
+                    color: primaryTextColor,
+                  ),
+                  onPressed: () async {
+                    if (!context.mounted) return;
+                    final messenger = ScaffoldMessenger.of(context);
+                    final report = await EqDiagnostics.runSelfTest(
+                      onPhase: (phase) {
+                        if (!context.mounted) return;
+                        messenger.hideCurrentSnackBar();
+                        messenger.showSnackBar(
+                          SnackBar(
+                            content: Text(phase),
+                            duration: const Duration(seconds: 3),
+                          ),
+                        );
+                      },
+                    );
+                    if (!context.mounted) return;
+                    messenger.hideCurrentSnackBar();
+                    showDialog<void>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: const Text('EQ Self-Test (1 kHz +12 / -12 dB)'),
+                        content: SizedBox(
+                          width: double.maxFinite,
+                          child: SingleChildScrollView(
+                            child: SelectableText(
+                              report,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontFamily: 'monospace',
+                              ),
+                            ),
+                          ),
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.of(ctx).pop(),
+                            child: const Text('Close'),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              if (kDebugMode)
+                IconButton(
+                  tooltip: 'EQ diagnostics',
+                  icon: Icon(
+                    Icons.science_outlined,
+                    size: 22,
+                    color: primaryTextColor,
+                  ),
+                  onPressed: () async {
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Running EQ diagnostics (check EQDIAG logcat)...',
+                        ),
+                      ),
+                    );
+                    final report = await EqDiagnostics.runAll();
+                    if (!context.mounted) return;
+                    showDialog<void>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: const Text('EQ Diagnostics'),
+                        content: SizedBox(
+                          width: double.maxFinite,
+                          child: SingleChildScrollView(
+                            child: SelectableText(
+                              report,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontFamily: 'monospace',
+                              ),
+                            ),
+                          ),
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.of(ctx).pop(),
+                            child: const Text('Close'),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
               Padding(
                 padding: const EdgeInsets.only(right: 16.0),
                 child: Switch(
@@ -196,13 +293,23 @@ class _EqualizerScreenState extends ConsumerState<EqualizerScreen> {
                             ),
                             const SizedBox(width: 10),
                             Expanded(
-                              child: Text(
-                                "Equalizer isn't supported on this device",
-                                style: const TextStyle(
-                                  color: AppColors.red,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                              child: ValueListenableBuilder<String?>(
+                                valueListenable:
+                                    engine.unsupportedReasonNotifier,
+                                builder: (context, reason, _) {
+                                  final msg = (reason != null &&
+                                          reason.isNotEmpty)
+                                      ? "Equalizer isn't supported by the audio engine on this device.\n$reason"
+                                      : "Equalizer isn't supported by the audio engine on this device.";
+                                  return Text(
+                                    msg,
+                                    style: const TextStyle(
+                                      color: AppColors.red,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  );
+                                },
                               ),
                             ),
                           ],
