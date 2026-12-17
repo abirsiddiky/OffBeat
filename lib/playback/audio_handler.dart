@@ -119,7 +119,6 @@ class OffBeatAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandle
         MediaControl.skipToPrevious,
         isPlaying ? MediaControl.pause : MediaControl.play,
         MediaControl.skipToNext,
-        MediaControl.stop,
       ],
       systemActions: const {
         MediaAction.seek,
