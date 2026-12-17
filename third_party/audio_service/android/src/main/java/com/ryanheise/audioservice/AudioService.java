@@ -670,6 +670,7 @@ public class AudioService extends MediaBrowserServiceCompat {
                 createChannel();
             notificationBuilder = new NotificationCompat.Builder(this, notificationChannelId)
                     .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                    .setOnlyAlertOnce(true)
                     .setShowWhen(false)
                     .setDeleteIntent(buildDeletePendingIntent())
             ;
@@ -690,7 +691,10 @@ public class AudioService extends MediaBrowserServiceCompat {
         NotificationManager notificationManager = getNotificationManager();
         NotificationChannel channel = notificationManager.getNotificationChannel(notificationChannelId);
         if (channel == null) {
-            channel = new NotificationChannel(notificationChannelId, config.androidNotificationChannelName, NotificationManager.IMPORTANCE_LOW);
+            channel = new NotificationChannel(notificationChannelId, config.androidNotificationChannelName, NotificationManager.IMPORTANCE_DEFAULT);
+            channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+            channel.setSound(null, null);
+            channel.enableVibration(false);
             channel.setShowBadge(config.androidShowNotificationBadge);
             if (config.androidNotificationChannelDescription != null)
                 channel.setDescription(config.androidNotificationChannelDescription);
@@ -711,6 +715,9 @@ public class AudioService extends MediaBrowserServiceCompat {
 
         acquireWakeLock();
         mediaSession.setSessionActivity(contentIntent);
+        if (!notificationCreated) {
+            getNotificationManager().cancel(NOTIFICATION_ID);
+        }
         internalStartForeground();
     }
 
